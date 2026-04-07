@@ -253,12 +253,28 @@ io.on('connection', (socket) => {
     const room = rooms[roomKey];
     delete room.players[socket.id];
 
-    if (Object.keys(room.players).length === 0) {
+    const remaining = Object.keys(room.players).length;
+
+    if (remaining === 0) {
+      // Last player left — kill the room entirely
       clearTimers(room);
       delete rooms[roomKey];
-    } else {
-      broadcastRoom(room);
+      return;
     }
+
+    // If countdown was running, check if ready% still meets threshold
+    if (room.state === 'countdown') {
+      const players = Object.values(room.players);
+      const readyRatio = players.filter(p => p.ready).length / players.length;
+      if (readyRatio < READY_THRESHOLD) {
+        // Cancel countdown, go back to lobby
+        clearTimers(room);
+        room.state = 'lobby';
+        io.to(room.key).emit('reset_to_lobby');
+      }
+    }
+
+    broadcastRoom(room);
   });
 });
 
