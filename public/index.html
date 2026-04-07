@@ -502,6 +502,33 @@
     }
     .btn-again:hover { background: var(--accent2); transform: translateY(-2px); box-shadow: 0 6px 20px rgba(124,108,255,.4); }
 
+    /* ── Footer ── */
+    .footer {
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: .7rem;
+      color: var(--dim);
+      opacity: .45;
+      pointer-events: none;
+      white-space: nowrap;
+      z-index: 10;
+    }
+
+    /* ── Quit button ── */
+    .btn-quit {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--dim);
+      border-radius: 8px;
+      padding: 6px 14px;
+      font-size: .78rem;
+      cursor: pointer;
+      transition: all .2s;
+    }
+    .btn-quit:hover { border-color: var(--wrong); color: var(--wrong); }
+
     /* ── Toast ── */
     .toast {
       position: fixed;
@@ -579,8 +606,10 @@
     </div>
 
     <div class="lobby-footer">
-      <button class="btn-ready" id="btn-ready" onclick="toggleReady()">Mark as Ready</button>
+      <button class="btn-ready" id="btn-ready" onclick="toggleReady()">Ready</button>
       <div class="lobby-hint">Game starts automatically when 80% of players are ready</div>
+      <br>
+      <button class="btn-quit" onclick="quitGame()">Leave Room</button>
     </div>
 
     <div class="lobby-countdown" id="lobby-cd">
@@ -595,11 +624,14 @@
   <div class="game-header">
     <div class="q-progress">Q <em id="q-cur">1</em> / <em id="q-tot">20</em></div>
     <div class="q-room" id="q-room"></div>
-    <div class="q-timer" id="q-timer">
+    <div style="display:flex;align-items:center;gap:14px;">
+      <button class="btn-quit" onclick="quitGame()">Quit</button>
+      <div class="q-timer" id="q-timer">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
       </svg>
       <span id="timer-val">60</span>s
+    </div>
     </div>
   </div>
 
@@ -648,6 +680,9 @@
 
 <!-- Toast -->
 <div class="toast" id="toast"></div>
+
+<!-- Footer -->
+<div class="footer">Made for Indu</div>
 
 <script src="https://quiz-game-production-ad24.up.railway.app/socket.io/socket.io.js"></script>
 <script>
@@ -755,7 +790,7 @@
     if (me) {
       const btn = $('btn-ready');
       if (me.ready) { btn.classList.add('active'); btn.textContent = 'Ready!'; }
-      else          { btn.classList.remove('active'); btn.textContent = 'Mark as Ready'; }
+      else          { btn.classList.remove('active'); btn.textContent = 'Ready'; }
     }
 
     // Update sidebar scores (during game)
@@ -939,12 +974,25 @@
 
   function playAgain() { socket.emit('play_again'); }
 
+  function quitGame() {
+    myUsername = '';
+    myRoomKey  = '';
+    clearInterval(localTimerInterval);
+    socket.disconnect();
+    socket.connect();
+    $('inp-key').value  = '';
+    $('inp-name').value = '';
+    $('login-err').textContent = '';
+    $('btn-join').disabled = false;
+    show('screen-login');
+  }
+
   socket.on('reset_to_lobby', () => {
     clearInterval(localTimerInterval);
     $('lobby-cd').style.display  = 'none';
     $('btn-ready').style.display = '';
     $('btn-ready').classList.remove('active');
-    $('btn-ready').textContent = 'Mark as Ready';
+    $('btn-ready').textContent = 'Ready';
     show('screen-lobby');
   });
 
