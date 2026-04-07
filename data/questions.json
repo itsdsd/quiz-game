@@ -1,0 +1,22 @@
+[
+  { "image": "/images/q01.jpg", "answer": "Eiffel Tower" },
+  { "image": "/images/q02.jpg", "answer": "Golden Gate Bridge" },
+  { "image": "/images/q03.jpg", "answer": "Taj Mahal" },
+  { "image": "/images/q04.jpg", "answer": "Big Ben" },
+  { "image": "/images/q05.jpg", "answer": "Colosseum" },
+  { "image": "/images/q06.jpg", "answer": "Statue of Liberty" },
+  { "image": "/images/q07.jpg", "answer": "Sydney Opera House" },
+  { "image": "/images/q08.jpg", "answer": "Machu Picchu" },
+  { "image": "/images/q09.jpg", "answer": "Great Wall of China" },
+  { "image": "/images/q10.jpg", "answer": "Burj Khalifa" },
+  { "image": "/images/q11.jpg", "answer": "Sagrada Familia" },
+  { "image": "/images/q12.jpg", "answer": "Acropolis" },
+  { "image": "/images/q13.jpg", "answer": "Christ the Redeemer" },
+  { "image": "/images/q14.jpg", "answer": "Angkor Wat" },
+  { "image": "/images/q15.jpg", "answer": "Petra" },
+  { "image": "/images/q16.jpg", "answer": "Stonehenge" },
+  { "image": "/images/q17.jpg", "answer": "Mount Fuji" },
+  { "image": "/images/q18.jpg", "answer": "Niagara Falls" },
+  { "image": "/images/q19.jpg", "answer": "Chichen Itza" },
+  { "image": "/images/q20.jpg", "answer": "Pyramids of Giza" }
+]

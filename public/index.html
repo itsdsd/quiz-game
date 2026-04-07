@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QuizLive</title>
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg:       #0d0d1b;
+      --surface:  #14142a;
+      --surface2: #1c1c38;
+      --border:   #2a2a50;
+      --accent:   #7c6cff;
+      --accent2:  #a89eff;
+      --text:     #e0e0f0;
+      --dim:      #7070a0;
+      --correct:  #00d4aa;
+      --wrong:    #ff4d6a;
+      --gold:     #ffd700;
+      --silver:   #c0c0d0;
+      --bronze:   #cd7f52;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── Screens ── */
+    .screen { display: none; }
+    .screen.active { display: flex; }
+
+    #screen-login,
+    #screen-lobby,
+    #screen-leaderboard {
+      min-height: 100vh;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    #screen-game {
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    /* ── Login ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 48px 40px;
+      width: 100%;
+      max-width: 420px;
+      text-align: center;
+      box-shadow: 0 24px 80px rgba(124,108,255,.18);
+    }
+
+    .logo {
+      font-size: 2.6rem;
+      font-weight: 900;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: -1px;
+    }
+
+    .logo-sub {
+      font-size: .85rem;
+      color: var(--dim);
+      margin-top: 4px;
+      margin-bottom: 36px;
+    }
+
+    .field { text-align: left; margin-bottom: 14px; }
+
+    .field label {
+      display: block;
+      font-size: .75rem;
+      color: var(--dim);
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      margin-bottom: 6px;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 12px 16px;
+      background: var(--bg);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-size: 1rem;
+      outline: none;
+      transition: border-color .2s;
+    }
+    input[type="text"]:focus { border-color: var(--accent); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: .95rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all .18s;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 13px;
+      background: var(--accent);
+      color: #fff;
+      margin-top: 6px;
+    }
+    .btn-primary:hover { background: var(--accent2); transform: translateY(-1px); box-shadow: 0 6px 20px rgba(124,108,255,.4); }
+    .btn-primary:disabled { opacity: .45; cursor: default; transform: none; box-shadow: none; }
+
+    .err {
+      min-height: 22px;
+      color: var(--wrong);
+      font-size: .83rem;
+      margin-top: 12px;
+    }
+
+    /* ── Lobby ── */
+    .lobby-wrap {
+      width: 100%;
+      max-width: 540px;
+    }
+
+    .lobby-head { text-align: center; margin-bottom: 28px; }
+
+    .room-key-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 20px;
+      cursor: pointer;
+      transition: border-color .2s;
+      user-select: none;
+    }
+    .room-key-pill:hover { border-color: var(--accent); }
+    .room-key-pill .key-val {
+      font-size: 1.5rem;
+      font-weight: 900;
+      letter-spacing: .2em;
+      color: var(--accent2);
+    }
+    .room-key-pill .key-icon { color: var(--dim); font-size: .85rem; }
+    .room-key-hint { font-size: .72rem; color: var(--dim); margin-top: 5px; }
+
+    .stats-row {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      margin: 18px 0;
+    }
+
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 28px;
+      text-align: center;
+    }
+    .stat-val { font-size: 1.8rem; font-weight: 800; color: var(--accent2); line-height: 1; }
+    .stat-lbl { font-size: .7rem; color: var(--dim); text-transform: uppercase; letter-spacing: .06em; margin-top: 3px; }
+
+    .player-list {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      margin-bottom: 24px;
+    }
+
+    .player-list-head {
+      padding: 12px 20px;
+      font-size: .72rem;
+      color: var(--dim);
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      background: var(--surface2);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .player-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 20px;
+      border-bottom: 1px solid var(--border);
+      animation: fadeIn .25s ease;
+    }
+    .player-row:last-child { border-bottom: none; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } }
+
+    .player-name { font-weight: 500; }
+    .player-name.me { color: var(--accent2); }
+
+    .ready-badge {
+      font-size: .72rem;
+      font-weight: 700;
+      padding: 4px 11px;
+      border-radius: 20px;
+    }
+    .ready-badge.yes { background: rgba(0,212,170,.15); color: var(--correct); }
+    .ready-badge.no  { background: rgba(112,112,160,.12); color: var(--dim); }
+
+    .lobby-footer { text-align: center; }
+
+    .btn-ready {
+      padding: 12px 36px;
+      background: transparent;
+      border: 2px solid var(--correct);
+      color: var(--correct);
+      border-radius: 10px;
+      font-size: .95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all .2s;
+    }
+    .btn-ready:hover, .btn-ready.active {
+      background: var(--correct);
+      color: var(--bg);
+    }
+
+    .lobby-hint { font-size: .78rem; color: var(--dim); margin-top: 10px; }
+
+    .lobby-countdown { display: none; margin-top: 28px; text-align: center; }
+    .lcd-num {
+      font-size: 6rem;
+      font-weight: 900;
+      color: var(--accent);
+      line-height: 1;
+      animation: lcd-pulse 1s ease infinite;
+    }
+    @keyframes lcd-pulse { 0%,100%{opacity:1} 50%{opacity:.7} }
+    .lcd-lbl { font-size: .85rem; color: var(--dim); margin-top: 6px; }
+
+    /* ── Game ── */
+    .game-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 24px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .q-progress {
+      font-size: 1rem;
+      font-weight: 700;
+    }
+    .q-progress em { color: var(--accent2); font-style: normal; }
+
+    .q-room { font-size: .8rem; color: var(--dim); }
+
+    .q-timer {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: var(--correct);
+      transition: color .3s;
+      min-width: 60px;
+      justify-content: flex-end;
+    }
+    .q-timer.warn { color: #ffaa00; }
+    .q-timer.danger { color: var(--wrong); animation: pulse 1s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+    .progress-bar { height: 3px; background: var(--border); flex-shrink: 0; }
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      transition: width 1s linear, background .3s;
+    }
+    .progress-fill.warn   { background: #ffaa00; }
+    .progress-fill.danger { background: var(--wrong); }
+
+    .game-body {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 260px;
+      overflow: hidden;
+    }
+
+    .game-main {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 24px 20px;
+      gap: 18px;
+      overflow: hidden;
+    }
+
+    .img-wrap {
+      width: 100%;
+      max-width: 680px;
+      aspect-ratio: 16 / 10;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 2px solid var(--border);
+      background: var(--surface2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .answer-row {
+      display: flex;
+      gap: 10px;
+      width: 100%;
+      max-width: 680px;
+    }
+
+    #answer-input {
+      flex: 1;
+      padding: 13px 18px;
+      font-size: 1.05rem;
+      border-radius: 10px;
+    }
+    #answer-input.shake {
+      animation: shk .35s ease;
+      border-color: var(--wrong) !important;
+    }
+    @keyframes shk {
+      0%,100%{ transform:translateX(0) }
+      20%{ transform:translateX(-10px) }
+      60%{ transform:translateX(10px) }
+    }
+
+    .btn-submit {
+      padding: 13px 28px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all .18s;
+    }
+    .btn-submit:hover { background: var(--accent2); }
+    .btn-submit:disabled { opacity: .4; cursor: default; }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      padding: 16px 14px;
+      overflow-y: auto;
+    }
+
+    .sidebar-title {
+      font-size: .7rem;
+      color: var(--dim);
+      text-transform: uppercase;
+      letter-spacing: .1em;
+      margin-bottom: 10px;
+    }
+
+    .score-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 9px 10px;
+      border-radius: 9px;
+      transition: background .15s;
+    }
+    .score-row:hover { background: var(--surface2); }
+    .score-rank { width: 22px; text-align: center; font-size: .9rem; }
+    .score-rank.gold   { color: var(--gold); }
+    .score-rank.silver { color: var(--silver); }
+    .score-rank.bronze { color: var(--bronze); }
+    .score-name {
+      flex: 1;
+      font-size: .88rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .score-name.me { color: var(--accent2); font-weight: 700; }
+    .score-pts { font-weight: 800; font-size: .95rem; }
+
+    /* ── Overlay ── */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(13,13,27,.9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .3s;
+      backdrop-filter: blur(4px);
+    }
+    .overlay.show { opacity: 1; pointer-events: all; }
+
+    .overlay-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 44px 60px;
+      text-align: center;
+      max-width: 480px;
+      width: 90%;
+      box-shadow: 0 32px 80px rgba(0,0,0,.5);
+      animation: popIn .3s cubic-bezier(.34,1.56,.64,1);
+    }
+    @keyframes popIn { from { transform: scale(.85); opacity: 0; } }
+
+    .ov-icon  { font-size: 3.2rem; line-height: 1; margin-bottom: 10px; }
+    .ov-title { font-size: 1.9rem; font-weight: 900; margin-bottom: 8px; }
+    .ov-title.correct { color: var(--correct); }
+    .ov-title.timeout { color: #ffaa00; }
+    .ov-body  { font-size: 1rem; color: var(--dim); margin-bottom: 22px; }
+    .ov-body strong { color: var(--text); }
+    .ov-countdown { font-size: 3.5rem; font-weight: 900; color: var(--accent); line-height: 1; }
+    .ov-cd-lbl { font-size: .8rem; color: var(--dim); margin-top: 5px; }
+
+    /* ── Leaderboard ── */
+    .lb-wrap {
+      width: 100%;
+      max-width: 480px;
+      text-align: center;
+    }
+
+    .lb-title {
+      font-size: 2.6rem;
+      font-weight: 900;
+      background: linear-gradient(135deg, var(--gold), #ff9f43);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 6px;
+    }
+
+    .lb-sub { font-size: .85rem; color: var(--dim); margin-bottom: 30px; }
+
+    .lb-list {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      margin-bottom: 24px;
+    }
+
+    .lb-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--border);
+    }
+    .lb-row:last-child { border-bottom: none; }
+    .lb-row.r1 { background: linear-gradient(90deg, rgba(255,215,0,.1), transparent); }
+    .lb-row.r2 { background: linear-gradient(90deg, rgba(192,192,200,.07), transparent); }
+    .lb-row.r3 { background: linear-gradient(90deg, rgba(205,127,50,.07), transparent); }
+
+    .lb-medal { font-size: 1.6rem; width: 36px; text-align: center; }
+    .lb-name  { flex: 1; font-size: 1.05rem; font-weight: 600; text-align: left; }
+    .lb-pts   { font-size: 1.4rem; font-weight: 900; }
+    .lb-pts-lbl { font-size: .65rem; color: var(--dim); }
+
+    .btn-again {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 14px 44px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all .2s;
+    }
+    .btn-again:hover { background: var(--accent2); transform: translateY(-2px); box-shadow: 0 6px 20px rgba(124,108,255,.4); }
+
+    /* ── Toast ── */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 20px;
+      font-size: .88rem;
+      z-index: 200;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: all .25s;
+      pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    /* ── Responsive ── */
+    @media (max-width: 700px) {
+      .game-body { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
+      .sidebar { border-left: none; border-top: 1px solid var(--border); max-height: 180px; }
+      .card { padding: 36px 24px; }
+      .overlay-card { padding: 36px 24px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Login ──────────────────────────────────────────────────── -->
+<div id="screen-login" class="screen active">
+  <div class="card">
+    <div class="logo">QuizLive</div>
+    <div class="logo-sub">Enter a room key to join your friends</div>
+
+    <div class="field">
+      <label>Room Key</label>
+      <input type="text" id="inp-key" placeholder="e.g. GAME01" maxlength="12" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="field">
+      <label>Your Name</label>
+      <input type="text" id="inp-name" placeholder="Your name" maxlength="20" autocomplete="off">
+    </div>
+
+    <button class="btn btn-primary" id="btn-join">Join Room</button>
+    <div class="err" id="login-err"></div>
+  </div>
+</div>
+
+<!-- ── Lobby ──────────────────────────────────────────────────── -->
+<div id="screen-lobby" class="screen">
+  <div class="lobby-wrap">
+    <div class="lobby-head">
+      <div class="room-key-hint">Room Key (tap to copy)</div>
+      <div class="room-key-pill" id="key-pill" onclick="copyKey()">
+        <span class="key-val" id="key-display">---</span>
+        <span class="key-icon">⎘</span>
+      </div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat">
+        <div class="stat-val" id="s-players">0</div>
+        <div class="stat-lbl">Players</div>
+      </div>
+      <div class="stat">
+        <div class="stat-val" id="s-ready">0</div>
+        <div class="stat-lbl">Ready</div>
+      </div>
+    </div>
+
+    <div class="player-list">
+      <div class="player-list-head">Players in room</div>
+      <div id="players-body"></div>
+    </div>
+
+    <div class="lobby-footer">
+      <button class="btn-ready" id="btn-ready" onclick="toggleReady()">Mark as Ready</button>
+      <div class="lobby-hint">Game starts automatically when 80% of players are ready</div>
+    </div>
+
+    <div class="lobby-countdown" id="lobby-cd">
+      <div class="lcd-num" id="lcd-num">30</div>
+      <div class="lcd-lbl">Game starting…</div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Game ───────────────────────────────────────────────────── -->
+<div id="screen-game" class="screen">
+  <div class="game-header">
+    <div class="q-progress">Q <em id="q-cur">1</em> / <em id="q-tot">20</em></div>
+    <div class="q-room" id="q-room"></div>
+    <div class="q-timer" id="q-timer">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+      </svg>
+      <span id="timer-val">60</span>s
+    </div>
+  </div>
+
+  <div class="progress-bar">
+    <div class="progress-fill" id="prog-fill" style="width:100%"></div>
+  </div>
+
+  <div class="game-body">
+    <div class="game-main">
+      <div class="img-wrap">
+        <img id="q-img" src="" alt="Question image">
+      </div>
+      <div class="answer-row">
+        <input type="text" id="answer-input" placeholder="Type your answer…" autocomplete="off" spellcheck="false">
+        <button class="btn-submit" id="btn-submit" onclick="submitAnswer()">Submit</button>
+      </div>
+    </div>
+
+    <div class="sidebar">
+      <div class="sidebar-title">Live Scores</div>
+      <div id="scores"></div>
+    </div>
+  </div>
+
+  <!-- Overlay -->
+  <div class="overlay" id="overlay">
+    <div class="overlay-card">
+      <div class="ov-icon"  id="ov-icon">✓</div>
+      <div class="ov-title" id="ov-title">Correct!</div>
+      <div class="ov-body"  id="ov-body"></div>
+      <div class="ov-countdown" id="ov-cd">10</div>
+      <div class="ov-cd-lbl"   id="ov-cd-lbl">Next question in…</div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Leaderboard ────────────────────────────────────────────── -->
+<div id="screen-leaderboard" class="screen">
+  <div class="lb-wrap">
+    <div class="lb-title">Game Over!</div>
+    <div class="lb-sub">Final standings</div>
+    <div class="lb-list" id="lb-list"></div>
+    <button class="btn-again" onclick="playAgain()">Play Again</button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Socket.io is served automatically by the server -->
+<script>
+  // ── Config ──────────────────────────────────────────────────────
+  // When deploying: set this to your backend server URL
+  // e.g. 'https://your-app.railway.app'
+  // Leave empty to connect to same origin (works for local dev)
+  const BACKEND_URL = '';
+
+  const socket = BACKEND_URL
+    ? io(BACKEND_URL, { transports: ['websocket', 'polling'] })
+    : io();
+
+  // ── State ───────────────────────────────────────────────────────
+  let myUsername = '';
+  let myRoomKey  = '';
+  let localTimerInterval = null;
+  let questionTimeLimit  = 60;
+
+  // ── Screen switching ────────────────────────────────────────────
+  const $ = id => document.getElementById(id);
+
+  function show(screenId) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    $(screenId).classList.add('active');
+  }
+
+  // ── Helpers ─────────────────────────────────────────────────────
+  function esc(str) {
+    const d = document.createElement('div');
+    d.textContent = str;
+    return d.innerHTML;
+  }
+
+  function toast(msg, ms = 2800) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    setTimeout(() => el.classList.remove('show'), ms);
+  }
+
+  function copyKey() {
+    navigator.clipboard.writeText(myRoomKey).then(() => toast('Room key copied!'));
+  }
+
+  // ── Login ───────────────────────────────────────────────────────
+  $('inp-key').addEventListener('input', () => {
+    $('inp-key').value = $('inp-key').value.toUpperCase();
+  });
+  $('inp-key').addEventListener('keydown',  e => { if (e.key === 'Enter') $('inp-name').focus(); });
+  $('inp-name').addEventListener('keydown', e => { if (e.key === 'Enter') joinRoom(); });
+  $('btn-join').addEventListener('click', joinRoom);
+
+  function joinRoom() {
+    const key  = $('inp-key').value.trim();
+    const name = $('inp-name').value.trim();
+
+    if (!key)  { $('login-err').textContent = 'Please enter a room key.';   return; }
+    if (!name) { $('login-err').textContent = 'Please enter your name.'; return; }
+
+    $('login-err').textContent = '';
+    $('btn-join').disabled = true;
+    socket.emit('join', { roomKey: key, username: name });
+  }
+
+  socket.on('join_error', ({ message }) => {
+    $('login-err').textContent = message;
+    $('btn-join').disabled = false;
+  });
+
+  // ── Joined ──────────────────────────────────────────────────────
+  socket.on('joined', ({ roomKey, username, state }) => {
+    myRoomKey  = roomKey;
+    myUsername = username;
+
+    $('key-display').textContent = roomKey;
+    $('q-room').textContent = `Room: ${roomKey}`;
+    $('btn-join').disabled = false;
+
+    show('screen-lobby');
+
+    if (state === 'countdown') {
+      $('lobby-cd').style.display = 'block';
+      $('btn-ready').style.display = 'none';
+    }
+  });
+
+  // ── Room updates ─────────────────────────────────────────────────
+  socket.on('room_update', ({ players, playerCount, readyCount }) => {
+    $('s-players').textContent = playerCount;
+    $('s-ready').textContent   = readyCount;
+
+    // Players list
+    $('players-body').innerHTML = players.map(p => `
+      <div class="player-row">
+        <span class="player-name ${p.username === myUsername ? 'me' : ''}">
+          ${esc(p.username)}${p.username === myUsername ? ' <span style="color:var(--dim);font-size:.75rem">(you)</span>' : ''}
+        </span>
+        <span class="ready-badge ${p.ready ? 'yes' : 'no'}">${p.ready ? '✓ Ready' : 'Waiting'}</span>
+      </div>
+    `).join('');
+
+    // My ready state
+    const me = players.find(p => p.username === myUsername);
+    if (me) {
+      const btn = $('btn-ready');
+      if (me.ready) { btn.classList.add('active'); btn.textContent = 'Ready!'; }
+      else          { btn.classList.remove('active'); btn.textContent = 'Mark as Ready'; }
+    }
+
+    // Update sidebar scores (during game)
+    renderScores(players);
+  });
+
+  // ── Lobby countdown ──────────────────────────────────────────────
+  socket.on('lobby_countdown', ({ seconds }) => {
+    $('lobby-cd').style.display = 'block';
+    $('lcd-num').textContent     = seconds;
+    $('btn-ready').style.display = 'none';
+  });
+
+  function toggleReady() { socket.emit('toggle_ready'); }
+
+  // ── Game start ───────────────────────────────────────────────────
+  socket.on('game_start', () => {
+    show('screen-game');
+    hideOverlay();
+    resetInput();
+  });
+
+  // ── Question ──────────────────────────────────────────────────────
+  socket.on('question', ({ number, total, image, timeLimit }) => {
+    $('q-cur').textContent = number;
+    $('q-tot').textContent = total;
+    $('q-img').src = image;
+
+    questionTimeLimit = timeLimit;
+    hideOverlay();
+    resetInput();
+    startLocalTimer(timeLimit);
+  });
+
+  function startLocalTimer(total) {
+    clearInterval(localTimerInterval);
+    let left = total;
+    renderTimer(left, total);
+
+    localTimerInterval = setInterval(() => {
+      left--;
+      renderTimer(left, total);
+      if (left <= 0) clearInterval(localTimerInterval);
+    }, 1000);
+  }
+
+  function renderTimer(left, total) {
+    const el   = $('q-timer');
+    const fill = $('prog-fill');
+    const pct  = Math.max(0, (left / total) * 100);
+
+    $('timer-val').textContent = Math.max(0, left);
+
+    el.classList.remove('warn', 'danger');
+    fill.classList.remove('warn', 'danger');
+
+    if (left <= 10) {
+      el.classList.add('danger');
+      fill.classList.add('danger');
+    } else if (left <= 20) {
+      el.classList.add('warn');
+      fill.classList.add('warn');
+    }
+
+    fill.style.width = pct + '%';
+  }
+
+  function resetInput() {
+    const inp = $('answer-input');
+    const btn = $('btn-submit');
+    inp.value    = '';
+    inp.disabled = false;
+    btn.disabled = false;
+    setTimeout(() => inp.focus(), 80);
+  }
+
+  $('answer-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') submitAnswer();
+  });
+
+  function submitAnswer() {
+    const val = $('answer-input').value;
+    if (!val.trim()) return;
+    socket.emit('submit_answer', { answer: val });
+  }
+
+  // ── Answer results ────────────────────────────────────────────────
+  socket.on('correct_answer', ({ username, answer, players }) => {
+    clearInterval(localTimerInterval);
+    renderScores(players);
+
+    const isMe = username === myUsername;
+    showOverlay({
+      icon:    isMe ? '🎉' : '🏆',
+      cls:     'correct',
+      title:   isMe ? 'You got it!' : `${esc(username)} got it!`,
+      body:    `The answer was <strong>${esc(answer)}</strong>`,
+      cd:      10,
+      cdLabel: 'Next question in…',
+    });
+
+    $('answer-input').disabled = true;
+    $('btn-submit').disabled   = true;
+  });
+
+  socket.on('next_countdown', ({ seconds }) => {
+    $('ov-cd').textContent = seconds;
+  });
+
+  socket.on('wrong_answer', () => {
+    const inp = $('answer-input');
+    inp.classList.remove('shake');
+    void inp.offsetWidth; // reflow to restart animation
+    inp.classList.add('shake');
+    setTimeout(() => inp.classList.remove('shake'), 400);
+  });
+
+  socket.on('time_up', ({ answer }) => {
+    clearInterval(localTimerInterval);
+    showOverlay({
+      icon:    '⏱',
+      cls:     'timeout',
+      title:   "Time's up!",
+      body:    `The answer was <strong>${esc(answer)}</strong>`,
+      cd:      3,
+      cdLabel: 'Moving on…',
+    });
+    $('answer-input').disabled = true;
+    $('btn-submit').disabled   = true;
+  });
+
+  // ── Overlay helpers ───────────────────────────────────────────────
+  function showOverlay({ icon, cls, title, body, cd, cdLabel }) {
+    $('ov-icon').textContent    = icon;
+    $('ov-title').className     = `ov-title ${cls}`;
+    $('ov-title').textContent   = title;
+    $('ov-body').innerHTML      = body;
+    $('ov-cd').textContent      = cd;
+    $('ov-cd-lbl').textContent  = cdLabel;
+    $('overlay').classList.add('show');
+  }
+
+  function hideOverlay() {
+    $('overlay').classList.remove('show');
+  }
+
+  // ── Scores sidebar ────────────────────────────────────────────────
+  function renderScores(players) {
+    const sorted = [...players].sort((a, b) => b.score - a.score);
+    const medals = ['gold', 'silver', 'bronze'];
+    const icons  = ['🥇', '🥈', '🥉'];
+
+    $('scores').innerHTML = sorted.map((p, i) => `
+      <div class="score-row">
+        <span class="score-rank ${medals[i] || ''}">${icons[i] || (i + 1)}</span>
+        <span class="score-name ${p.username === myUsername ? 'me' : ''}">${esc(p.username)}</span>
+        <span class="score-pts">${p.score}</span>
+      </div>
+    `).join('');
+  }
+
+  // ── Game over / Leaderboard ────────────────────────────────────────
+  socket.on('game_over', ({ leaderboard }) => {
+    clearInterval(localTimerInterval);
+    const medals = ['🥇','🥈','🥉'];
+    const rcls   = ['r1','r2','r3'];
+
+    $('lb-list').innerHTML = leaderboard.map((p, i) => `
+      <div class="lb-row ${rcls[i] || ''}">
+        <span class="lb-medal">${medals[i] || (i + 1)}</span>
+        <span class="lb-name">${esc(p.username)}</span>
+        <div>
+          <div class="lb-pts">${p.score}</div>
+          <div class="lb-pts-lbl">pts</div>
+        </div>
+      </div>
+    `).join('');
+
+    show('screen-leaderboard');
+  });
+
+  function playAgain() { socket.emit('play_again'); }
+
+  socket.on('reset_to_lobby', () => {
+    clearInterval(localTimerInterval);
+    $('lobby-cd').style.display  = 'none';
+    $('btn-ready').style.display = '';
+    $('btn-ready').classList.remove('active');
+    $('btn-ready').textContent = 'Mark as Ready';
+    show('screen-lobby');
+  });
+
+  // ── Connection status ──────────────────────────────────────────────
+  socket.on('disconnect', () => toast('Connection lost — reconnecting…', 4000));
+  socket.on('connect',    () => {
+    if (myRoomKey && myUsername) {
+      // Rejoin on reconnect
+      socket.emit('join', { roomKey: myRoomKey, username: myUsername });
+    }
+  });
+</script>
+</body>
+</html>
