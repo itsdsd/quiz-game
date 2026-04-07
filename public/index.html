@@ -655,7 +655,7 @@
   // When deploying: set this to your backend server URL
   // e.g. 'https://your-app.railway.app'
   // Leave empty to connect to same origin (works for local dev)
-  const BACKEND_URL = '';
+  const BACKEND_URL = 'https://quiz-game-production-ad24.up.railway.app';
 
   const socket = BACKEND_URL
     ? io(BACKEND_URL, { transports: ['websocket', 'polling'] })
